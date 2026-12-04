@@ -2,10 +2,32 @@
 
 **Live interactive site:** [awtrisk.github.io/nippers-space](https://awtrisk.github.io/nippers-space/)
 
-A mechanistic and representation-geometry interpretability study of [`matthewagi/AI-Detector-35BA3B`](https://huggingface.co/matthewagi/AI-Detector-35BA3B) (**Nippers**, built on `Qwen/Qwen3.6-35B-A3B`), designed as an open-weight counterpart and causal follow-up to:
+A mechanistic study of Nippers, or [matthewagi/AI-Detector-35BA3B](https://huggingface.co/matthewagi/AI-Detector-35BA3B). This work is inspired and directly trying to parallel [Seeing in Pangram Space](https://www.pangram.com/pangram-space).
 
-- **Seeing in Pangram Space** ([pangram.com/pangram-space](https://www.pangram.com/pangram-space)): layerwise PCA/UMAP/t-SNE and linear-probe analysis of Pangram 3.3.2 (`d=5120`), including the U-shaped Human/AI unfolding, emergent 6-family model clustering (and Pangram 3.2's post-L12 decay), and the off-manifold Humanizer bridge (`98%` 3-way probe).
-- **Pangram 4 Technical Report** ([arXiv:2607.27183](https://arxiv.org/html/2607.27183v1)) & **Pangram 4.1 Model Card** ([pangram.com/research/model-card/pangram-4-1](https://www.pangram.com/research/model-card/pangram-4-1)): MoE backbone + LoRA + `Repeat2` + 3-class tokenwise provenance (`Human / AI-Assisted / AI-Generated`), a stop-gradient 4-way Humanizer probe, CRF fusion, and small-edit verdict stability.
+To run:
+```
+pip install -r requirements-local.txt
+
+# Weight forensics (CPU, downloads Nippers trainable.safetensors)
+python scripts/run_phase0_weights.py
+
+# Activation & MoE router extraction on Modal H100
+modal run scripts/modal_extract_nippers.py
+python scripts/run_phase3_analysis.py
+
+# 43 native-FP8 causal interventions & L18 steering on Modal H100
+python scripts/prepare_phase4_inputs.py
+modal run scripts/modal_phase4_causal.py
+python scripts/run_phase4_analysis.py
+
+# Re-export interactive site JSON and rebuild HTML
+python scripts/export_site_data.py
+python scripts/build_site.py
+```
+
+<details>
+<summary>WARNING: Everything beyond this point is whatever Neon cooked up. Mostly just numbers. You should probably feed this into your own agent to make it somewhat readable.</summary>
+
 
 ## Corpus, Precision, and Methodology Notes
 
@@ -32,15 +54,6 @@ A mechanistic and representation-geometry interpretability study of [`matthewagi
   - Uniform `1/64` pooler replacement: ~`0.001` probability shift (64w prefix flips `13.33% -> 11.11%`); skipping decoder cross-attention lowers `Context-only` `AI-Assisted` `P(A)` from `0.582 -> 0.374`
   - MoE expert knockouts: top-10 AI encoder experts `-10.7%` AI `P(G)` vs. `<= 0.5%` for selective decoder experts (matching random controls)
 
-## Interactive Essay & GitHub Pages Site
-
-The static interactive essay in [`docs/`](docs/) is compiled from [`essay.md`](essay.md) using [`scripts/build_site.py`](scripts/build_site.py):
-
-```powershell
-# Rebuild docs/index.html from essay.md and preview with live auto-rebuild on save
-.\.venv\Scripts\python.exe scripts/build_site.py --serve
-```
-
 ## Phase 0 Key Findings (`outputs/00_weight_forensics/`)
 
 Zero-GPU QR-SVD forensics of `trainable.safetensors` (592.25 MB) already answered our first architectural mystery:
@@ -64,11 +77,4 @@ Included datasets & lightweight result summaries: [`data/processed/frontier_suit
 | `scripts/run_phase3_analysis.py` | CPU (local `.venv`) | Leave-one-domain-out probing, perplexity/formatting residualization, router JSD, edit stability. |
 | `scripts/modal_phase4_causal.py`, `scripts/run_phase4_analysis.py` | Modal H100 + CPU | 43 native-FP8 causal LoRA ablations, MoE knockouts, `L18` steering/erasure, typo counterfactuals. |
 | `scripts/export_site_data.py`, `scripts/build_site.py` | CPU (local `.venv`) | Exports `docs/data/site_data.json` and compiles `essay.md` into `docs/index.html`. |
-
-## Local Setup (Project-Local `.venv`)
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+</details>
