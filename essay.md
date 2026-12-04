@@ -47,23 +47,23 @@ Six domains:
 
 ### But how does Nippers even..work?
 
-The backbone of the aforementioned Nippers is Qwen/Qwen3.6-35B-A3B - a MoE model with 256 experts, 8 of which are active per token. The network splits into two at the 20th layer, having 40 layers total.
+The backbone of the aforementioned Nippers is Qwen/Qwen3.6-35B-A3B - a MoE model with 256 experts, 8 of which are active per token, 40 layers split into two (20-20).
 
-Layers 0-19 are a token encoder. Following the 19th layer, ChunkAttentionPool compacts every 64 tokens into one vectorized chunk. 20-39 then go over those and attend back to the full encoder state every 4 layers. 
+Layers 0-19 are a token encoder. Following the 19th layer, ChunkAttentionPool compacts every 64 tokens into one vectorized chunk. That's an important feature of this model.
 
-During inference time, to let opening tokens attend to the remaining text, it goes through each document two times (Repeat2), adds the split layers at `TokenHead`, the output head for our model that uses the local branch on layer 19's tokens and the global branch on the encoder. This is a pretty important feature! In fact, this is much more similar to Pangram v4 than it is to v3.3.2, differing in the sense that v3.3.2 was a dense transformer and this is well..sparse. 
+During inference time, Nippers sees each document twice (Repeat2), adds the divided layers at TokenHead which is the output head for our model that uses the local branch on layer 19's tokens and the global branch on the encoder. This is much more similar to Pangram v4 than it is to v3.3.2, differing in the sense that v3.3.2 was a dense transformer and this is well..sparse. 
 
 This should more or less be enough to understand what goes on later.
 
 ### Methods of the interpretation
 
-The LoRA norms peak in the late encoder around layer 17 instead of the decoder. And speaking of LoRAs, something super nice to have is that Nippers is just a LoRA adapter. This makes any form of ablation very easy on layers, since you can turn whatever you want on and off with essentially the flick of a wrist and instantly diff whatever you get against the base. Which is what I did towards the end! I ran LoRA ablations, expert knockouts as well as layer steering.
+Something super nice to have is that Nippers is just a LoRA adapter. This makes any form of ablation very easy on layers, since you can turn whatever you want on and off with essentially the flick of a wrist and instantly diff whatever you get against the base. Which is what I did towards the end! I ran LoRA ablations, expert knockouts as well as layer steering. Interestingly, you also find that the LoRA norms find a peak around layer 17 in the encoder as compared to the decoder.
 
-In line with Pangram Space (and in general), Procrustes-aligned PCA is used to analyze the progression between layers (important to visualize the way it 'sees' text), and t-SNE is used to find clusters. To go a little beyond Pangram, instead of using a randomized split of 80/20, I used linear probes that left a domain out, being tested on writing domains that were held out from it. 
+In line with Pangram Space (and in general), Procrustes-aligned PCA is used to analyze the progression between layers (important to visualize the way it 'sees' text), and t-SNE is used to find clusters. To go a little beyond Pangram, instead of using a randomized split of 80/20, I used linear probes leaving a domain out, being tested on writing domains that were held out from it. 
 
 ## Seeing in Nippers Space (and so does Pangram?) {#parallels}
 
-Pangram Space more or less showed the result of asking "Can a linear classifier distinguish Human vs. AI from internal activations?" Even in the beginning layers, probe accuracy started around 89%, climbing up through the encoder then peaking around 99% at the 18th layer. I assume our curve levels are off below Pangram's reported 100% as testing by leaving a domain out is probably harder than splitting in-domain. This is what Pangram reports too - and it clearly shows that AI detection is something that even small models like T5, BERTs, etc. were able to do to a specific degree.
+Pangram Space more or less showed the effect of using linear classifiers and probes to see how the internal activations for Human vs. AI worked. In the beginning layers, we had a 89% probe accuracy on binary classification, climbing up then maxing out around 99% at the 18th layer. I assume our curve levels are off below Pangram's reported 100% as testing by leaving a domain out is probably harder than splitting in-domain. This is what Pangram reports too - and it clearly shows that AI detection is something that even small models like T5, BERTs, etc. were able to do to a specific degree.
 
 {{fig2}}
 > Caption: Fig. 2. Human vs. Direct AI probe accuracy on held-out domains, plotted alongside Pangram 3.3.2's published curve. Separability holds above 90% even after removing base-model perplexity and formatting cues.
@@ -121,7 +121,7 @@ Next was to knock out the experts. If you mask L38:E141 and the top experts in t
 
 A question - if those experts on layer 38 don't give us a clear answer, *why do they even track Human vs. AI so well?*
 
-The answer is that they are downstream readings of a linear direction at layer 18. Wiping the mean difference between AI and Human activations in that layer drops our detection accuracy by a lot, and gets our beloved layer 38's routing toward human experts instead. But if you steer activations along that direction, it turns verified human writing into what the model BELIEVES is an AI document, turning L38:E141 off entirely. In the opposite direction, vice versa.
+Linear directions aren't always read immediately. Their effects and readings can be seen even in later layers. In our case, what we observe in layer 38 is a mere reading of a linear direction at layer 18. You can drop detection accuracy by a lot by simply removing the mean difference between AI and Human activations in that layer, routing layer 38 towards human experts. Using activation steering along that same linear direction, you turn human writing into "AI documents", turning off L38:E141. Vice versa for the opposite.
 
 {{fig7_steering}}
 
@@ -129,15 +129,15 @@ The answer is that they are downstream readings of a linear direction at layer 1
 
 Pangram Space's Figures 8 - 10 show that humanized text takes on a third cluster that's separated from those of Human and AI, which lets a probe get 98% on the separation even when the detector got fooled at the end.
 
-In Nippers, the geometry splits based on the humanization method. LLM paraphrasing, would obviously just land on the Direct AI cluster, fooling nobody - not even the output head or the probe! Using humanizer corpus, KNipun and NoaiGPT (Sorry I don't know any more) they jump right to the Human cluster, fooling over 94% of it, erasing internal probes and making the MoE routing look human altogether. I do however know that some humanizers just inject weird grammatical quirks. So as a control, I tried doing the same on AI Generated text, and not a single one switched sides. So clearly, humanizers are altogether different. Which is obvious these days. But you know. Good science.
+Nippers differs when it comes to humanization. LLM paraphrasing, would obviously just land on the AI cluster. When I went in a different direction, using KNipun and NoaiGPT to "humanize" the text, I was able to fool Nippers. Clearly, this is where Pangram has us beat. The humanized text fooled over 94% of the cluster, and even the probes and MoE routing was that of human text classification. As a control, I tried to drop in some weird formatting, some quirks here and there to throw the detector off from AI Generated text, and nothing changed. So clearly, humanizers are altogether different. Which is obvious these days. But you know. Good science.
 
-I can't speak to the quality of Pangram on humanized text or paraphrased text for that matter - I haven't tried that myself. But recent interp papers tell us a different side of our story. [PASTA](https://arxiv.org/abs/2605.30526) shows that you can make a humanizer without training by erasing a single alignment direction, but [Steer-to-Detect](https://arxiv.org/abs/2605.12890) and [sparse patching in BERT](https://arxiv.org/abs/2609.30287) found Human vs. AI structure already kind of exists in these models. In our case, from the detector side: frozen `Qwen3.6` keeps over 99% AUROC without any adapters, so I guess it's just a really special model. What did they even put inside Qwen, I wonder.
+These days, Pangram is really good at detecting such stuff. Atleast I think so.
 
 {{fig8}}
 > Caption: Top: Seeing in Pangram Space Fig. 8, where humanized text stays recognizable inside Pangram 3.3.2. Bottom: on Nippers, pure surface typos fool 0% of AI documents and leave routing untouched; only full adversarial rewriting flips both verdicts and routing.
 
 ## Conclusion {#takeaways}
 
-Studying Nippers, we do obtain similar results to Seeing in Pangram Space. However, Nippers is closer to their Pangram v4 architecture. I suppose this does work as a "walmart Pangram v4 interp study". Essentially - human/AI classification emerges pretty early, eventually forms a horseshoe, and the AI-Assisted label forms the bridge between the two. ChunkAttentionPool confounds the model family clusters, and you probably shouldn't only rely on linear probes to make observations, something I almost fell into.
+Studying Nippers, we do obtain similar results to Seeing in Pangram Space. However, Nippers is closer to their Pangram v4 architecture. I suppose this does work as a "walmart Pangram v4 interp study".
 
 A few things that I do need to say limitation wise - I only used an English corpus, relied on open humanizer datasets and I did NOT use LLaMA, as I mentioned. The causal interventions were run on 288 documents rather than all 2,674 texts, and this probably doesn't generalize downstream to Pangram. At least I think so. It might! Who knows.
