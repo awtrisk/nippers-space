@@ -27,6 +27,7 @@ DEFAULT_META: dict[str, str] = {
     "description": "Comparing an open-weight 35B MoE AI detector against Seeing in Pangram Space, from shared horseshoe geometry to causal interventions.",
     "hero_title": "Seeing Causally in Nippers Space",
     "hero_subtitle": "An open-weight parallel to Seeing in Pangram Space, tested with confound controls and native FP8 causal interventions on Qwen3.6-35B-A3B.",
+    "hero_repo_url": "https://github.com/awtrisk/nippers-space",
     "hero_cta": "Explore full embedding space",
     "fig1_caption": "Fig. 1. 540 stratified documents tracked across Nippers layers 0 through 39 using Procrustes-aligned PCA. Use the slider or color toggle to watch the Human-Assisted-Generated horseshoe emerge.",
     "strip_heading": "Watching representations fold across five checkpoints",
@@ -546,6 +547,12 @@ def build_html_from_markdown(markdown_text: str, asset_dir: Path | None = None) 
     sections_html = render_markdown_sections(body, meta)
     css_href = _asset_href("styles.css", asset_dir)
     js_href = _asset_href("app.js", asset_dir)
+    repo_url = meta.get("hero_repo_url", "").strip()
+    repo_link_html = (
+        f'\n        <p class="hero-repo-link"><a href="{html.escape(repo_url, quote=True)}" target="_blank" rel="noopener">{html.escape(repo_url)}</a></p>'
+        if repo_url
+        else ""
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -587,7 +594,7 @@ def build_html_from_markdown(markdown_text: str, asset_dir: Path | None = None) 
     <section class="hero-band">
       <div class="hero-inner">
         <h1 class="hero-title">{render_inline_md(meta["hero_title"])}</h1>
-        <p class="hero-subtitle">{render_inline_md(meta["hero_subtitle"])}</p>
+        <p class="hero-subtitle">{render_inline_md(meta["hero_subtitle"])}</p>{repo_link_html}
         <button type="button" class="btn-primary" id="openExplorerHero">
           <span>{render_inline_md(meta["hero_cta"])}</span>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

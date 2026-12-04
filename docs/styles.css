@@ -201,11 +201,28 @@ a {
 }
 
 .hero-subtitle {
-  margin: 1.25rem auto 1.65rem;
+  margin: 1.25rem auto 0.65rem;
   max-width: 52ch;
   font-size: var(--text-body);
   line-height: 1.6;
   color: var(--ink-muted-on-dark);
+}
+
+.hero-repo-link {
+  margin: 0 auto 1.5rem;
+  font-size: var(--text-sm);
+  color: var(--ink-muted-on-dark);
+}
+
+.hero-repo-link a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 150ms var(--ease-out);
+}
+
+.hero-repo-link a:hover,
+.hero-repo-link a:focus-visible {
+  color: #ffffff;
 }
 
 .btn-primary {
