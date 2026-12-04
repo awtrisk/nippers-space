@@ -1,0 +1,42 @@
+# Virtual environments
+.venv/
+venv/
+
+# Secrets / local env
+.env
+.env.*
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large data, caches, and model weights
+/data/*
+!/data/processed/
+/data/processed/*
+!/data/processed/frontier_suite_v2.jsonl
+!/data/processed/split_a3_edit_stability_v2.jsonl
+
+/outputs/*
+!/outputs/00_weight_forensics/
+/outputs/00_weight_forensics/*
+!/outputs/00_weight_forensics/layer_summary.csv
+!/outputs/03_phase3_interp/
+/outputs/03_phase3_interp/*
+!/outputs/03_phase3_interp/phase3_summary.json
+!/outputs/04_phase4_causal/
+/outputs/04_phase4_causal/*
+!/outputs/04_phase4_causal/phase4_summary.json
+!/outputs/04_phase4_causal/external_humanizer_audit.json
+
+.cache/
+*.safetensors
+*.bin
+*.pt
+*.npz
+*.parquet

@@ -1,0 +1,9 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+safetensors>=0.4
+huggingface_hub>=0.23
+datasets>=2.18
+matplotlib>=3.8
+tqdm>=4.66
