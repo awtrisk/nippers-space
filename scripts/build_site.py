@@ -28,6 +28,7 @@ DEFAULT_META: dict[str, str] = {
     "hero_title": "Seeing Causally in Nippers Space",
     "hero_subtitle": "An open-weight parallel to Seeing in Pangram Space, tested with confound controls and native FP8 causal interventions on Qwen3.6-35B-A3B.",
     "hero_repo_url": "https://github.com/awtrisk/nippers-space",
+    "site_url": "https://awtrisk.github.io/nippers-space/",
     "hero_cta": "Explore full embedding space",
     "fig1_caption": "Fig. 1. 540 stratified documents tracked across Nippers layers 0 through 39 using Procrustes-aligned PCA. Use the slider or color toggle to watch the Human-Assisted-Generated horseshoe emerge.",
     "strip_heading": "Watching representations fold across five checkpoints",
@@ -554,6 +555,9 @@ def build_html_from_markdown(markdown_text: str, asset_dir: Path | None = None) 
         else ""
     )
 
+    site_url = meta.get("site_url", DEFAULT_META["site_url"]).strip().rstrip("/") + "/"
+    og_img = f"{site_url}assets/og_card.png"
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -561,6 +565,17 @@ def build_html_from_markdown(markdown_text: str, asset_dir: Path | None = None) 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{html.escape(meta["title"])}</title>
   <meta name="description" content="{html.escape(meta["description"], quote=True)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="{html.escape(meta["title"], quote=True)}" />
+  <meta property="og:description" content="{html.escape(meta["description"], quote=True)}" />
+  <meta property="og:url" content="{html.escape(site_url, quote=True)}" />
+  <meta property="og:image" content="{html.escape(og_img, quote=True)}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{html.escape(meta["title"], quote=True)}" />
+  <meta name="twitter:description" content="{html.escape(meta["description"], quote=True)}" />
+  <meta name="twitter:image" content="{html.escape(og_img, quote=True)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
